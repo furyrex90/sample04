@@ -1,0 +1,11 @@
+/
+  Cache-Control: no-cache, must-revalidate
+/index.html
+  Cache-Control: no-cache, must-revalidate
+/admin.html
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+/photos/*
+  Cache-Control: public, max-age=31536000, immutable
+/og-image.png
+  Cache-Control: public, max-age=86400

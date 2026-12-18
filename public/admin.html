@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="en" translate="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Wishes Admin</title>
+<style>*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:#faf6fb;color:#4a3a45}
+main{max-width:900px;margin:auto;padding:20px}h1{font-size:1.3rem;color:#a8607a}
+input,button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #d9c3cf;background:#fff}button{background:#dfa9bc;color:#fff;border:0;cursor:pointer;min-height:44px}
+button.g{background:#eee;color:#555}button.d{background:#c97a8e;padding:6px 10px;min-height:0}
+#login{max-width:320px;margin:15vh auto;display:grid;gap:10px}.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}.bar input{flex:1;min-width:160px}
+.c{background:#fff;border-radius:12px;padding:12px 14px;margin:8px 0;box-shadow:0 1px 4px #0001}.c small{color:#8a7a85}.c p{margin:6px 0;white-space:pre-wrap;word-break:break-word}.err{color:#b03050}</style></head><body>
+<div id="login"><h1>Admin login</h1><input id="em" type="email" placeholder="Email" autocomplete="username"><input id="pw" type="password" placeholder="Password" autocomplete="current-password"><button id="go">Sign in</button><div class="err" id="le"></div></div>
+<main id="app" hidden><h1>Birthday wishes — <span id="n">0</span> total</h1>
+<div class="bar"><input id="q" placeholder="Search name or message"><button class="g" id="rf">Refresh</button><button class="g" id="ex">Export CSV</button><button class="g" id="lo">Sign out</button></div><div class="err" id="ae"></div><div id="list"></div></main>
+<script>
+const URL_="",KEY="";/* paste Supabase project URL and anon key */
+const $=s=>document.querySelector(s),K="wishes_admin_session";let S=null,rows=[];
+const hd=()=>({apikey:KEY,Authorization:"Bearer "+S.access_token,"Content-Type":"application/json"});
+async function auth(path,body){const r=await fetch(URL_+"/auth/v1/"+path,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw new Error("auth");return r.json()}
+function save(s){S=s;localStorage.setItem(K,JSON.stringify({access_token:s.access_token,refresh_token:s.refresh_token}))}
+async function refreshTok(){const s=await auth("token?grant_type=refresh_token",{refresh_token:S.refresh_token});save(s)}
+async function load(retry){try{const r=await fetch(URL_+"/rest/v1/messages?select=*&order=created_at.desc",{headers:hd()});
+if(r.status===401&&!retry){await refreshTok();return load(true)}if(!r.ok)throw 0;rows=await r.json();$("#ae").textContent="";draw()}catch(e){$("#ae").textContent="Could not load wishes. Check your connection and sign in again if this continues."}}
+function draw(){const q=$("#q").value.toLowerCase(),f=rows.filter(r=>(r.guest_name+" "+r.message).toLowerCase().includes(q));$("#n").textContent=rows.length;
+const l=$("#list");l.textContent="";f.forEach(r=>{const c=document.createElement("div");c.className="c";const h=document.createElement("b");h.textContent=r.guest_name;const t=document.createElement("small");t.textContent=" · "+new Date(r.created_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"});
+const p=document.createElement("p");p.textContent=r.message;const b=document.createElement("button");b.className="d";b.textContent="Delete";b.onclick=async()=>{if(!confirm("Delete this wish?"))return;const x=await fetch(URL_+"/rest/v1/messages?id=eq."+r.id,{method:"DELETE",headers:hd()});x.ok?load():$("#ae").textContent="Delete failed."};c.append(h,t,p,b);l.append(c)})}
+function csv(){const e=v=>'"'+String(v).replace(/"/g,'""').replace(/^([=+\-@])/,"'$1")+'"';const o=["id,guest_name,message,created_at",...rows.map(r=>[r.id,r.guest_name,r.message,r.created_at].map(e).join(","))].join("\r\n");
+const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+o],{type:"text/csv"}));a.download="birthday-wishes.csv";a.click()}
+function start(){$("#login").hidden=true;$("#app").hidden=false;load();setInterval(()=>document.hidden||load(),30000)}
+$("#go").onclick=async()=>{try{save(await auth("token?grant_type=password",{email:$("#em").value.trim(),password:$("#pw").value}));start()}catch(e){$("#le").textContent="Sign-in failed. Check email and password."}};
+$("#q").oninput=draw;$("#rf").onclick=()=>load();$("#ex").onclick=csv;$("#lo").onclick=()=>{localStorage.removeItem(K);location.reload()};
+try{const s=JSON.parse(localStorage.getItem(K));if(s&&URL_){S=s;start()}}catch(e){}
+</script></body></html>
